@@ -19,6 +19,9 @@
   - `require_approval=true` 명세 작업 claim 시 `approval_warning` 필드 자동 부여.
 - **표준 Python 패키징**: PyPI 패키지명 `taskloom-bridge-mcp`, 콘솔 명령 `ai-bridge`, import 경로 `ai_bridge`.
 
+> [!NOTE]
+> **운영 한계**: 로컬 MCP 에이전트끼리는 자동 연결되지만, 개인용 Gemini 웹/앱 채팅과는 작업 JSON을 `inbox/`에 넣는 반자동 핸드오프 구조입니다.
+
 ---
 
 ## 2. 디렉터리 구조
