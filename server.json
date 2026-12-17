@@ -1,55 +1,28 @@
 {
-  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/registry/main/schema/server.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.taskloom-hq/ai-bridge",
-  "title": "TaskLoom AI Bridge",
-  "description": "Lightweight local file-queue MCP bridge for safe agent task orchestration",
-  "version": "0.2.1",
-  "author": "taskloom-hq",
-  "license": "MIT",
-  "homepage": "https://github.com/taskloom-hq/ai-bridge",
+  "description": "Lightweight file-queue MCP bridge for safe async AI agent workflows (zero LLM polling).",
   "repository": {
-    "type": "git",
-    "url": "https://github.com/taskloom-hq/ai-bridge.git"
+    "url": "https://github.com/taskloom-hq/ai-bridge",
+    "source": "github"
   },
-  "package": {
-    "registry": "pypi",
-    "name": "taskloom-bridge-mcp",
-    "version": "0.2.1"
-  },
-  "transport": {
-    "type": "stdio"
-  },
-  "entrypoint": {
-    "command": "uvx",
-    "args": [
-      "--from",
-      "taskloom-bridge-mcp",
-      "ai-bridge"
-    ]
-  },
-  "env": {
-    "AI_BRIDGE_DIR": {
-      "description": "Root directory for task queue folders (inbox, in_progress, outbox, archive, failed)",
-      "default": "./ai-bridge",
-      "required": false
-    }
-  },
-  "tools": [
+  "version": "0.2.1",
+  "packages": [
     {
-      "name": "list_pending_tasks",
-      "description": "List pending tasks from inbox/*.json in chronological order"
-    },
-    {
-      "name": "claim_task",
-      "description": "Atomically move task from inbox to in_progress and mark status as in_progress"
-    },
-    {
-      "name": "save_result",
-      "description": "Save execution results as Markdown/JSON in outbox and archive the task"
-    },
-    {
-      "name": "mark_failed",
-      "description": "Mark task as failed and move to failed/ directory with error log"
+      "registryType": "pypi",
+      "identifier": "taskloom-bridge-mcp",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "AI_BRIDGE_DIR",
+          "description": "Root directory for the file queue (inbox, in_progress, outbox, archive, failed).",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
     }
   ]
 }
