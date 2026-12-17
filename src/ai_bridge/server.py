@@ -628,7 +628,7 @@ def run_stdio_jsonrpc():
                     "id": req_id,
                     "result": {
                         "protocolVersion": "2024-11-05",
-                        "serverInfo": {"name": "ai-bridge", "version": "0.2.0"},
+                        "serverInfo": {"name": "ai-bridge", "version": "0.2.1"},
                         "capabilities": {"tools": {}},
                     },
                 }

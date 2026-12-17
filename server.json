@@ -3,7 +3,7 @@
   "name": "io.github.taskloom-hq/ai-bridge",
   "title": "TaskLoom AI Bridge",
   "description": "Lightweight local file-queue MCP bridge for safe agent task orchestration",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "taskloom-hq",
   "license": "MIT",
   "homepage": "https://github.com/taskloom-hq/ai-bridge",
@@ -14,7 +14,7 @@
   "package": {
     "registry": "pypi",
     "name": "taskloom-bridge-mcp",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "transport": {
     "type": "stdio"

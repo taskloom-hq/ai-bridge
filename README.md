@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.taskloom-hq/ai-bridge -->
+
 # AI Bridge (`taskloom-bridge-mcp`)
 
 외부에서 생성된 작업 명세(JSON)를 로컬 폴더(Google 드라이브 동기화 폴더 포함)에서 읽어 안티그래비티(Antigravity)가 안전하게 처리하고 결과를 남기는 경량 MCP 서버입니다.
