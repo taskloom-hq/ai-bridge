@@ -1,0 +1,27 @@
+{
+  "id": "template-code-review",
+  "title": "Code Review & Security Audit",
+  "created_at": "2026-12-17T00:00:00Z",
+  "goal": "지정된 저장소 또는 모듈에 대한 보안 취약점 점검 및 코드 품질 리뷰 수행",
+  "steps": [
+    "코드베이스 정적 분석 및 민감정보 노출 여부 점검",
+    "아키텍처 및 코딩 컨벤션 준수 여부 검토",
+    "개선 패치 및 검토 보고서 작성"
+  ],
+  "constraints": [
+    "기존 비즈니스 로직의 하위 호환성 유지",
+    "외부 네트워크 요청 없이 로컬에서 분석 수행"
+  ],
+  "output_format": "markdown",
+  "require_approval": false,
+  "status": "pending",
+  "expected_artifacts": [
+    "review_report.md",
+    "diff_patch.diff"
+  ],
+  "required_sections": [
+    "보안 취약점 점검",
+    "코드 품질 및 아키텍처",
+    "개선 제안"
+  ]
+}

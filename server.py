@@ -18,6 +18,7 @@ from ai_bridge.server import (
     claim_task,
     save_result,
     mark_failed,
+    get_handoff_brief,
     main,
     mcp,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "claim_task",
     "save_result",
     "mark_failed",
+    "get_handoff_brief",
     "main",
     "mcp",
 ]

@@ -5,7 +5,10 @@ AI Bridge 종합 단위 및 스모크 테스트 (test_bridge.py)
 3. Google Drive 동기화 충돌 사본 및 불완전 파일 skipped 분리 보고 테스트
 4. require_approval=true 시 approval_warning 필드 포함 테스트
 5. 파일명 및 내부 id 불일치 시 명확한 에러 반환 테스트
-6. sample_task.json 기반 MCP 도구 통신 스모크 테스트 (list -> claim -> save_result 전체 워크플로)
+6. sample_task.json 기반 MCP 도구 통신 스모크 테스트 (list -> claim -> save_result -> get_handoff_brief)
+7. Contract Check (통과, 실패 시 in_progress 유지 및 missing 반환, force=True 오버라이드)
+8. get_handoff_brief 압축 길이(max_chars) 및 핵심 필드 검증
+9. templates/*.json 3종 스키마 검증
 """
 
 import json
@@ -29,6 +32,7 @@ from ai_bridge.server import (
     claim_task,
     save_result,
     mark_failed,
+    get_handoff_brief,
     bridge as global_bridge,
 )
 
@@ -345,6 +349,146 @@ class TestAIBridgeCore(unittest.TestCase):
         inside_path = self.bridge.inbox_dir / "task-inside.json"
         self.assertTrue(self.bridge._is_safe_path(inside_path))
 
+    # --- v0.3.0 신규 기능 테스트 (16~20) ---
+
+    def test_contract_check_passed_success(self):
+        """16. Contract Check 통과 시 정상 outbox 저장 및 archive 이동 검증"""
+        task_data, _ = self._create_sample_task("task-contract-pass")
+        task_data["expected_artifacts"] = ["report.md", "data.csv"]
+        task_data["required_sections"] = ["개요", "결론"]
+        with open(self.bridge.inbox_dir / "task-contract-pass.json", "w", encoding="utf-8") as f:
+            json.dump(task_data, f)
+
+        self.bridge.claim_task("task-contract-pass")
+
+        res = self.bridge.save_result(
+            task_id="task-contract-pass",
+            summary="작업 개요 및 성공적인 수행 결과",
+            body="세부 내용과 최종 결론 도출",
+            artifacts=["report.md", "data.csv", "extra.log"],
+            force=False,
+        )
+        self.assertTrue(res["success"])
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["contract_check"]["passed"])
+        self.assertFalse(res["contract_check"]["forced"])
+        self.assertEqual(len(res["contract_check"]["missing"]), 0)
+
+        # in_progress 제거 및 archive 보관 확인
+        self.assertFalse((self.bridge.in_progress_dir / "task-contract-pass.json").exists())
+        self.assertTrue((self.bridge.archive_dir / "task-contract-pass.json").exists())
+        self.assertTrue((self.bridge.outbox_dir / "task-contract-pass_result.json").exists())
+
+    def test_contract_check_failed_in_progress_maintained(self):
+        """17. Contract Check 실패 시 in_progress 유지 및 구조화된 누락 내역 반환 검증"""
+        task_data, _ = self._create_sample_task("task-contract-fail")
+        task_data["expected_artifacts"] = ["must_exist.pdf"]
+        task_data["required_sections"] = ["보안 점검 결과"]
+        with open(self.bridge.inbox_dir / "task-contract-fail.json", "w", encoding="utf-8") as f:
+            json.dump(task_data, f)
+
+        self.bridge.claim_task("task-contract-fail")
+
+        # 누락 상태로 save_result 호출 (force=False)
+        res = self.bridge.save_result(
+            task_id="task-contract-fail",
+            summary="요약만 있고 필수 섹션 및 산출물 누락",
+            body="일반 본문 내용만 작성됨",
+            artifacts=["other.txt"],
+            force=False,
+        )
+        self.assertFalse(res["success"])
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error"], "contract_failed")
+        self.assertIn("missing", res)
+        self.assertIn("expected_artifacts", res["missing"])
+        self.assertIn("must_exist.pdf", res["missing"]["expected_artifacts"])
+        self.assertIn("required_sections", res["missing"])
+        self.assertIn("보안 점검 결과", res["missing"]["required_sections"])
+
+        # 파일이 archive로 가지 않고 in_progress에 그대로 남아있는지 검증
+        self.assertTrue((self.bridge.in_progress_dir / "task-contract-fail.json").exists())
+        self.assertFalse((self.bridge.archive_dir / "task-contract-fail.json").exists())
+        self.assertFalse((self.bridge.outbox_dir / "task-contract-fail_result.json").exists())
+
+    def test_contract_check_forced_override(self):
+        """18. force=True 시 누락이 있어도 forced=true 기록 후 정상 outbox 저장 및 archive 이동 검증"""
+        task_data, _ = self._create_sample_task("task-contract-force")
+        task_data["expected_artifacts"] = ["missing_file.bin"]
+        with open(self.bridge.inbox_dir / "task-contract-force.json", "w", encoding="utf-8") as f:
+            json.dump(task_data, f)
+
+        self.bridge.claim_task("task-contract-force")
+
+        res = self.bridge.save_result(
+            task_id="task-contract-force",
+            summary="강제 통과 요약",
+            body="강제 통과 본문",
+            artifacts=[],
+            force=True,
+        )
+        self.assertTrue(res["success"])
+        self.assertTrue(res["ok"])
+        self.assertFalse(res["contract_check"]["passed"])
+        self.assertTrue(res["contract_check"]["forced"])
+        self.assertIn("missing_file.bin", res["contract_check"]["missing"]["expected_artifacts"])
+
+        self.assertFalse((self.bridge.in_progress_dir / "task-contract-force.json").exists())
+        self.assertTrue((self.bridge.archive_dir / "task-contract-force.json").exists())
+        self.assertTrue((self.bridge.outbox_dir / "task-contract-force_result.json").exists())
+
+    def test_get_handoff_brief_compression_and_fields(self):
+        """19. get_handoff_brief 최소 토큰 브리핑 및 max_chars 안전 절단 검증"""
+        task_data, _ = self._create_sample_task("task-brief-test")
+        self.bridge.claim_task("task-brief-test")
+        self.bridge.save_result(
+            task_id="task-brief-test",
+            summary="이것은 아주 상세하고 긴 결과 요약으로 다음 AI 에이전트에 압축 전달되어야 하는 내용입니다. " * 5,
+            body="상세 본문 로그...",
+            artifacts=["result.csv"],
+        )
+
+        # 1. max_chars 기본값(800) 조회
+        res = self.bridge.get_handoff_brief("task-brief-test", max_chars=800)
+        self.assertTrue(res["success"])
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["id"], "task-brief-test")
+        self.assertEqual(res["status"], "done")
+        self.assertTrue(res["contract_passed"])
+        self.assertIn("result.csv", res["artifacts"])
+        self.assertIsNone(res["error"])
+        self.assertIn("Next AI Prompt", res["brief_text"])
+        self.assertLessEqual(len(res["brief_text"]), 800)
+
+        # 2. max_chars 작은 값(150) 지정 시 안전 절단 검증
+        res_short = self.bridge.get_handoff_brief("task-brief-test", max_chars=150)
+        self.assertTrue(res_short["success"])
+        self.assertLessEqual(len(res_short["brief_text"]), 150)
+        self.assertTrue(res_short["brief_text"].endswith("..."))
+
+    def test_templates_schema_validation(self):
+        """20. templates/*.json 3종 모두 표준 스키마 및 선택 계약 필드 유효성 검증"""
+        templates_dir = Path(__file__).parent / "templates"
+        self.assertTrue(templates_dir.exists(), "templates 폴더가 존재해야 합니다.")
+
+        template_files = list(templates_dir.glob("*.json"))
+        self.assertGreaterEqual(len(template_files), 3, "최소 3개 이상의 템플릿 파일이 있어야 합니다.")
+
+        expected_templates = [
+            "code_review.json",
+            "research_digest.json",
+            "refactor_safe.json",
+        ]
+        file_names = [tf.name for tf in template_files]
+        for exp in expected_templates:
+            self.assertIn(exp, file_names, f"템플릿 {exp} 파일이 누락되었습니다.")
+
+        for tf in template_files:
+            with open(tf, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            err = self.bridge.validate_schema(data)
+            self.assertIsNone(err, f"템플릿 {tf.name} 스키마 검증 실패: {err}")
+
 
 class TestMCPSmokeWorkflow(unittest.TestCase):
     """sample_task.json을 활용한 MCP 도구 호출 및 End-to-End 스모크 테스트"""
@@ -418,6 +562,15 @@ class TestMCPSmokeWorkflow(unittest.TestCase):
             archived = json.load(f)
             self.assertEqual(archived["status"], "done")
             self.assertIn("completed_at", archived)
+
+        # 4. get_handoff_brief 도구 호출 (최소 토큰 브리핑)
+        brief_raw = get_handoff_brief(task_id, max_chars=800)
+        brief_res = json.loads(brief_raw)
+        self.assertTrue(brief_res["success"])
+        self.assertEqual(brief_res["id"], task_id)
+        self.assertEqual(brief_res["status"], "done")
+        self.assertIn("report.md", brief_res["artifacts"])
+        self.assertIn("Next AI Prompt", brief_res["brief_text"])
 
 
 if __name__ == "__main__":

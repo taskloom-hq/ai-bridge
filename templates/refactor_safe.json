@@ -1,0 +1,27 @@
+{
+  "id": "template-refactor-safe",
+  "title": "Safe Refactoring with Rollback Plan",
+  "created_at": "2026-12-17T00:00:00Z",
+  "goal": "핵심 로직 리팩토링 및 롤백 계획 수립 (사전 승인 필수)",
+  "steps": [
+    "기존 기능 단위 테스트 실행 및 회귀 기준 확보",
+    "리팩토링 실행 및 안전성 검증",
+    "롤백 절차 및 테스트 결과서 작성"
+  ],
+  "constraints": [
+    "기존 공용 API 시그니처 깨짐 방지",
+    "되돌리기 어려운 변경 전 사용자 승인 필수"
+  ],
+  "output_format": "markdown",
+  "require_approval": true,
+  "status": "pending",
+  "expected_artifacts": [
+    "refactor_plan.md",
+    "test_results.log"
+  ],
+  "required_sections": [
+    "변경 영향도 분석",
+    "롤백 계획",
+    "단위 테스트 결과"
+  ]
+}

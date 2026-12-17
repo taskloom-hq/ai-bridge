@@ -28,6 +28,7 @@ venv/
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+mcp-publisher.exe
 
 # OS Specific
 .DS_Store
