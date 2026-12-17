@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "taskloom-bridge-mcp"
+version = "0.2.0"
+description = "Lightweight local file-queue MCP bridge for Antigravity"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "taskloom-hq" }
+]
+keywords = ["mcp", "agent", "antigravity", "automation", "file-queue", "taskloom"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+  "mcp>=1.0.0",
+]
+
+[project.scripts]
+ai-bridge = "ai_bridge.server:main"
+
+[project.urls]
+Homepage = "https://github.com/taskloom-hq/ai-bridge"
+Repository = "https://github.com/taskloom-hq/ai-bridge.git"
+Issues = "https://github.com/taskloom-hq/ai-bridge/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_bridge"]

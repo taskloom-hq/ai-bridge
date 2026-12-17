@@ -1,0 +1,42 @@
+# Task Queue Directories & Runtime
+ai-bridge/
+*.log
+
+# Packaging & Distribution
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & Secrets
+.env
+.env.local
+.venv/
+env/
+venv/
+
+# Testing & Tools
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# OS Specific
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Workspace Specific (Non-ai-bridge items in parent folder)
+agents/
+antigravity 활용/
+결과물/
+인계패키지_대사체_ID매핑_MetaPath/
+generate_focused_sop_review.py
+generate_natural_and_brief_docs.py
+PROGRESS.md
